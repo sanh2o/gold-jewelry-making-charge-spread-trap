@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { breakevenGoldJumpPct } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('4 gold formats present', () => assert.equal(data.formats.length, 4));
+test('zero fees give 0% breakeven jump', () => assert.equal(breakevenGoldJumpPct(0, 0, 0), 0));
+test('18% making + 3% GST + 2% haircut > 24% jump', () => assert.ok(breakevenGoldJumpPct(18, 3, 2) > 24));
+test('designer bridal jewelry needs > 29% gold jump', () => assert.ok(breakevenGoldJumpPct(22, 3, 3) > 29));
+test('ETF needs < 1% jump', () => assert.ok(breakevenGoldJumpPct(0, 0, 0.5) < 1));
+test('higher making charge raises hurdle', () => assert.ok(breakevenGoldJumpPct(25, 3, 2) > breakevenGoldJumpPct(10, 3, 2)));
+test('higher tax raises hurdle', () => assert.ok(breakevenGoldJumpPct(15, 6, 2) > breakevenGoldJumpPct(15, 0, 2)));
+test('higher haircut raises hurdle', () => assert.ok(breakevenGoldJumpPct(15, 3, 5) > breakevenGoldJumpPct(15, 3, 1)));
+test('formats sorted ascending by hurdle', () => { for(let i=0;i<3;i++) assert.ok(breakevenGoldJumpPct(data.formats[i].making, data.formats[i].tax, data.formats[i].haircut) < breakevenGoldJumpPct(data.formats[i+1].making, data.formats[i+1].tax, data.formats[i+1].haircut)); });
+test('coin jump ~6–8%', () => { const c = breakevenGoldJumpPct(3,3,1); assert.ok(c > 6 && c < 8); });
+test('plain bangle jump ~15–16%', () => { const p = breakevenGoldJumpPct(10,3,2); assert.ok(p > 14 && p < 17); });
+test('18/3/0 equals (1.18*1.03 - 1)*100', () => assert.ok(Math.abs(breakevenGoldJumpPct(18,3,0) - 21.54) < 0.01));
